@@ -1,0 +1,217 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Mitra {
+  id                 Int             @id @default(autoincrement())
+  namaLengkap        String
+  posisi             String?
+  statusSeleksi      String?
+  posisiDaftar       String?
+  alamatDetail       String?
+  alamatProv         Int?
+  alamatKab          Int?
+  alamatKec          Int?
+  alamatDesa         Int?
+  tempatTanggalLahir String?
+  jenisKelamin       String?
+  pendidikan         String?
+  pekerjaan          String?
+  deskripsiPekerjaan String?
+  noTelp             String?
+  sobatId            String          @unique
+  email              String?
+  tahun              Int[]           @default([])
+  honors             Honor[]
+  KegiatanMitra      KegiatanMitra[]
+  evaluasi        EvaluasiMitra[] 
+}
+
+model Honor {
+  id_honor  Int    @id @default(autoincrement())
+  sobatId   String
+  januari   Int    @default(0)
+  februari  Int    @default(0)
+  maret     Int    @default(0)
+  april     Int    @default(0)
+  mei       Int    @default(0)
+  juni      Int    @default(0)
+  juli      Int    @default(0)
+  agustus   Int    @default(0)
+  september Int    @default(0)
+  oktober   Int    @default(0)
+  november  Int    @default(0)
+  desember  Int    @default(0)
+  tahun     Int
+
+  mitra Mitra? @relation(fields: [sobatId], references: [sobatId])
+
+  @@unique([sobatId, tahun], name: "sobatId_tahun")
+}
+
+model KegiatanMitra {
+  id                Int      @id @default(autoincrement())
+  bulan             String
+  tanggal           String?
+  tim               String
+  nama_survei       String
+  nama_survei_sobat String?
+  kegiatan          String?
+  pcl_pml_olah      String?
+  nama_petugas      String?
+  id_sobat          String
+  satuan            String?
+  volum             Int?
+  harga_per_satuan  Decimal? @db.Decimal(12, 2)
+  jumlah            Decimal? @db.Decimal(12, 2)
+  konfirmasi        String?
+  flag_sobat        String?
+  tahun             Int
+  no_kontrak_spk    String?
+  no_kontrak_bast   String?
+  no_urut_mitra     Int?
+  kecamatan         String?
+
+  kegiatanId     String?
+  kegiatanMaster Kegiatan? @relation(fields: [kegiatanId], references: [kodeKegiatan])
+  mitra          Mitra?    @relation(fields: [id_sobat], references: [sobatId])
+}
+
+model BatasHonor {
+  id          Int     @id @default(autoincrement())
+  nama_posisi String
+  biaya       Int
+  keterangan  String?
+  flag        Int?
+}
+
+model Files {
+  id           Int      @id @default(autoincrement())
+  filename     String
+  originalName String
+  mimetype     String
+  size         Int
+  path         String
+  uploadDate   DateTime
+  description  String?
+}
+
+model Kegiatan {
+  id                Int           @id @default(autoincrement())
+  bulan             String
+  bulan_angka       Int?
+  tanggal           String?
+  tim               String?
+  nama_survei       String
+  nama_survei_sobat String?
+  kegiatan          String?
+  tahun             Int
+  kodeKegiatan      String        @unique
+  judul             TypeKegiatan? @default(PENDATAAN_LAPANGAN)
+  hari              String?
+  tanggal_mulai     DateTime?
+  hari_selesai      String?
+  tanggal_selesai   DateTime?
+  jenis_kegiatan    TypeKegiatan? @default(PENDATAAN_LAPANGAN)
+
+  mitra KegiatanMitra[]
+}
+
+enum TypeKegiatan {
+  PENDATAAN_LAPANGAN
+  PENGAWASAN_LAPANGAN
+  PENGOLAHAN_LAPANGAN
+}
+
+model Users {
+  id       Int          @id @default(autoincrement())
+  username String
+  password String
+  token    Tokens[]
+  role     UsersRoles[]
+}
+
+model UsersRoles {
+  user    Users @relation(fields: [userId], references: [id])
+  userId  Int
+  role    Roles @relation(fields: [rolesId], references: [id])
+  rolesId Int
+
+  @@id([userId, rolesId])
+}
+
+model Roles {
+  id   Int          @id @default(autoincrement())
+  name String
+  kode Int
+  user UsersRoles[]
+}
+
+model Tokens {
+  id        Int      @id @default(autoincrement())
+  token     String
+  device    String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userId    Int
+
+  user Users? @relation(fields: [userId], references: [id])
+}
+
+model Keuangan {
+  id                       Int       @id @default(autoincrement())
+  tim                      String
+  bulan_kegiatan           String
+  group_pok                String
+  detail                   String
+  nomor_permintaan         Int
+  deskripsi                String
+  nomor_surat              String
+  tipe_form                String
+  dibuat_oleh              String
+  jumlah_usulan            Int
+  link_scan                String
+  bulan_pembayaran         String
+  teknis_kirim_ke_umum     DateTime
+  ppk_cek_dokumen          String?
+  ppk_kirim_ke_ppspm       DateTime?
+  ppspm_cek_dokumen        String?
+  ppspm_kirim_ke_bendahara DateTime?
+  bendahara_bayar          String?
+  no_spp                   String?
+  tanggal_spp              DateTime?
+  rekap_bos                String?
+  realisasi_bos            String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Tahun {
+  id   Int @id @default(autoincrement())
+  year Int
+}
+
+model EvaluasiMitra {
+  id      Int    @id @default(autoincrement())
+  mitraId Int
+  bulan   String  // Januari, Februari, ...
+  tahun   String  // 2025, 2026
+  tim     String  // nama tim (IPDS, Sosial, dll)
+  nilai   Int     // 0-100, 0 artinya tidak dinilai (tidak ikut pembagi)
+  mitra   Mitra   @relation(fields: [mitraId], references: [id], onDelete: Cascade)
+
+  @@unique([mitraId, bulan, tahun, tim])
+}
